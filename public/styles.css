@@ -118,7 +118,8 @@ label>span{color:var(--muted);font-weight:400}
 .button.full{width:100%}
 .button:disabled{background:#e9eeeb;color:#68776e;border-color:#dce3de;box-shadow:none}
 .button .icon{width:17px;height:17px}
-#analyze-button{margin-top:22px}
+#manual-button{margin-top:22px}
+#analyze-button{margin-top:10px}
 .draft-note{font-size:12px;color:var(--unknown);background:var(--unknown-bg);padding:11px 13px;border-radius:4px;margin-top:15px}
 .live-message{color:var(--green)}
 .review-empty{margin-top:29px;padding-top:28px;border-top:1px solid var(--line);color:#7d8880;display:flex;align-items:start;gap:12px}

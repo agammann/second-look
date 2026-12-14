@@ -22,6 +22,15 @@ Open `http://127.0.0.1:4310`. Use that exact host; `localhost` is intentionally 
 
 PayPal is disabled by default. A fresh source checkout needs no `.env` file. You can read a listing and save an independent review decision with both Qwen and PayPal offline. The server reads sandbox credentials only when `PAYPAL_SANDBOX_ENABLED=true`.
 
+### Save a manual review first
+
+1. Leave Ollama stopped and PayPal disabled. Open **Orbit Courier** and keep the three sample requirements.
+2. Select **Start manual review** to save the full listing and your requirements without calling a model. **Find seller quotes** starts a separate, optional review with local Qwen.
+3. Compare each requirement with the full saved listing. For example, does the seller establish the edition or just describe the included items?
+4. Once you have reviewed the text, check the acknowledgement and select **Save my review decision**. Look for **Your acknowledgement is saved.** Stop here without starting checkout.
+
+### Optional local model setup
+
 For suggestions, use Ollama with the exact `qwen3.5:4b-q4_K_M` model. **On a new machine only**, install Ollama from its [official download page](https://ollama.com/download), following the [Windows guide](https://docs.ollama.com/windows) or instructions for your platform. The Windows installer starts a background app; quit your own newly installed Ollama tray app before starting the foreground session below. On the existing development machine, reuse the retained runtime and model without installing or downloading them again. After coordinating exclusive use and confirming no competing service or loaded user model, start your authorized foreground loopback session:
 
 ```powershell

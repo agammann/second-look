@@ -19,10 +19,10 @@ function sourceSuggestions(result, analysis, description) {
   return {suggestions:accepted?result.suggestions:[],accepted};
 }
 
-function savedSellerText(snapshot, listingVersion) {
+function savedSellerText(snapshot, listingVersion, manual=false) {
   return el('section',{className:'saved-seller-text','aria-labelledby':'saved-seller-heading'},
     el('div',{className:'section-heading small'},el('h3',{id:'saved-seller-heading'},'Full seller text saved for this review'),el('span',{className:'quiet-label'},`Version ${listingVersion ?? snapshot.version}`)),
-    el('p',{className:'saved-context-note'},'Read the whole listing to check which item, edition, variant, or component each excerpt refers to. Suggested quotes can omit important limits or context.'),
+    !manual && el('p',{className:'saved-context-note'},'Read the whole listing to check which item, edition, variant, or component each excerpt refers to. Suggested quotes can omit important limits or context.'),
     el('p',{className:'seller-description','data-testid':'review-snapshot-text'},snapshot.description));
 }
 
@@ -65,6 +65,10 @@ function historicalCard(requirement, result, description, index) {
 }
 
 export function reviewContent({analysis,requirements,snapshot,listingVersion}) {
+  if(analysis?.kind==='manual')return el('div',{className:'quote-review-content'},
+    savedSellerText(snapshot,listingVersion,true),
+    el('h3',{},'Your requirements'),
+    el('ol',{},requirements.map(requirement=>el('li',{},requirement))));
   const quoteFirst=analysis?.kind===QUOTE_KIND;
   const results=Array.isArray(analysis?.results)?analysis.results:[];
   return el('div',{className:'quote-review-content'},
@@ -77,6 +81,7 @@ export function reviewContent({analysis,requirements,snapshot,listingVersion}) {
 }
 
 export function evidenceMetadata(analysis,savedAt) {
+  if(analysis?.kind==='manual')return el('p',{className:'fine-print evidence-meta'},'Manual review · No model used',savedAt?` · Review saved ${formatTime(savedAt)}`:null);
   const version=analysis?.evidenceVersion;
   const hasVersion=(typeof version==='string' && version.length>0) || (typeof version==='number' && Number.isFinite(version));
   return el('p',{className:'fine-print evidence-meta'},analysis?.model || 'Local model',

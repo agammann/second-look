@@ -102,11 +102,11 @@ function renderCatalogue() {
   shell(el('div', {},
     el('section', {className:'shop-intro', 'aria-labelledby':'shop-heading'},
       el('div', {className:'intro-copy'}, el('h1', {id:'shop-heading'}, 'A second look', el('br'), 'before checkout.'),
-        el('p', {className:'intro-description'}, 'Tell us what matters. Read suggested seller quotes in the full listing, decide what to ask, and make your own assessment.'),
+        el('p', {className:'intro-description'}, 'Tell us what matters. Read the full listing, decide what to ask, and make your own assessment.'),
         el('p', {className:'intro-note'}, 'A small collection. A more considered purchase.')),
       el('ol', {className:'workflow', 'aria-label':'How the demo works'},
         el('li', {}, el('span', {className:'step-number'},'01'), el('div', {},el('strong', {},'Choose a collectible'), el('p', {},'Six original fictional boxed objects.'))),
-        el('li', {}, el('span', {className:'step-number'},'02'), el('div', {},el('strong', {},'Read quotes in context'), el('p', {},'Suggested excerpts and questions beside your requirements.'))),
+        el('li', {}, el('span', {className:'step-number'},'02'), el('div', {},el('strong', {},'Review the full listing'), el('p', {},'Start manually or request optional local suggestions.'))),
         el('li', {}, el('span', {className:'step-number'},'03'), el('div', {},el('strong', {},'Make your own decision'), el('p', {},'Your judgment comes before PayPal sandbox approval.'))))),
     el('section', {className:'catalogue', 'aria-labelledby':'catalogue-heading'},
       el('div', {className:'section-heading'}, el('h2', {id:'catalogue-heading'}, 'The collection'), el('p', {},'Synthetic listings · USD')),
@@ -168,32 +168,41 @@ function requirementsForm(listing) {
     }}})));
   return el('section', {className:'requirement-section', 'aria-labelledby':'requirements-heading'},
     el('h2', {id:'requirements-heading',tabindex:'-1'}, 'What matters to you?'),
-    el('p', {className:'section-description'},'State up to three requirements. The local model suggests seller quotes and neutral questions to help you read the full listing.'),
+    el('p', {className:'section-description'},'Enter up to three requirements. Review the full seller text yourself or ask local Qwen for optional quotes.'),
     el('form', {id:'requirement-form',on:{submit:async event=> {
       event.preventDefault();
       if(state.busy) return;
       const requirements=[1,2,3].map(n=>document.getElementById(`requirement-${n}`).value.trim()).filter(Boolean);
       drafts.set(listing.id,requirements);
       const version=routeVersion;
-      state.busy='analysis'; state.notice=null; renderDetail();
+      const mode=event.submitter?.id==='analyze-button'?'quotes':'manual';
+      state.busy=mode==='manual'?'manual':'analysis'; state.notice=null; renderDetail();
       try {
-        const {review}=await api('/api/reviews',{listingId:listing.id, requirements});
+        const {review}=await api('/api/reviews',{listingId:listing.id, requirements, mode});
         if(version!==routeVersion) return;
         state.review=review;state.listing=review.snapshot;state.acknowledgement=false;
         remember('last-review',review.id);
         history.replaceState({},'',routeUrl({listing:listing.id,review:review.id}));
       } catch(error) {if(version===routeVersion) showError(error);}
-      finally {if(version===routeVersion) {state.busy='';renderDetail();focusSection(state.review?'evidence-heading':'requirements-heading');}}
+      finally {
+        if(version===routeVersion) {
+          state.busy=''; renderDetail();
+          focusSection(state.review?'evidence-heading':'requirements-heading');
+          if(state.review && !state.notice)document.getElementById('evidence-heading')?.scrollIntoView({block:'start'});
+        }
+      }
     }}}, fields,
       state.review?el('p', {id:'draft-note',className:'draft-note',hidden:!draftDiffers(state.review)},'Edited requirements need a new review. Confirmation and checkout are disabled while your inputs differ from the saved requirements below.'):null,
-      el('button', {id:'analyze-button',type:'submit',className:'button primary full',disabled:Boolean(state.busy)},state.busy==='analysis'?['Finding seller quotes…',el('span',{className:'spinner small','aria-hidden':'true'})]:[state.review?'Find quotes again':'Find seller quotes',icon('arrow')]),
-      state.busy==='analysis'?el('p',{className:'fine-print live-message',role:'status'},'The local model is reading the listing. Its first request can take about a minute. You can leave this page; no checkout starts automatically.'):el('p',{className:'fine-print'},'Local Qwen model · text only · no autonomous purchasing')));
+      el('button', {id:'manual-button',type:'submit',className:'button primary full',disabled:Boolean(state.busy)},state.busy==='manual'?'Opening review…':'Start manual review'),
+      el('button', {id:'analyze-button',type:'submit',className:'button secondary full',disabled:Boolean(state.busy)},state.busy==='analysis'?['Finding seller quotes…',el('span',{className:'spinner small','aria-hidden':'true'})]:[state.review && state.review.analysis?.kind!=='manual'?'Find quotes again':'Find seller quotes',icon('arrow')]),
+      state.busy==='analysis'?el('p',{className:'fine-print live-message',role:'status'},'The local model is reading the listing. Its first request can take about a minute. You can leave this page; no checkout starts automatically.'):el('p',{className:'fine-print'},'Manual review uses no model. Neither option starts checkout.')));
 }
 
 function reviewedEvidence(review) {
+  const manual=review.analysis?.kind==='manual';
   return el('section', {className:'evidence-section','aria-labelledby':'evidence-heading'},
-    el('div',{className:'section-heading small'},el('h2',{id:'evidence-heading',tabindex:'-1'},'Read the quotes. Make your own assessment.'),el('span',{className:'quiet-label'},`Saved version ${review.listingVersion}`)),
-    el('p',{className:'seller-warning'},'AI suggests seller excerpts and questions. Exact quotation checks establish source integrity only, not relevance, completeness, authenticity, or truth. Read the complete saved listing before making your own decision.'),
+    el('div',{className:'section-heading small'},el('h2',{id:'evidence-heading',tabindex:'-1'},manual?'Manual review':'Read the quotes. Make your own assessment.'),el('span',{className:'quiet-label'},`Saved version ${review.listingVersion}`)),
+    el('p',{className:'seller-warning'},manual?'Compare each requirement with the full saved listing. Seller claims are unverified.':'AI suggests seller excerpts and questions. Exact quotation checks establish source integrity only, not relevance, completeness, authenticity, or truth. Read the complete saved listing before making your own decision.'),
     review.stale?notice('error','This review is out of date','The merchant changed this listing. The evidence below is preserved for the previous version. Run another review and approve the new version before checkout.'):null,
     reviewContent({analysis:review.analysis,requirements:review.requirements,snapshot:review.snapshot,listingVersion:review.listingVersion}),
     evidenceMetadata(review.analysis,review.createdAt),
@@ -242,7 +251,7 @@ function renderDetail() {
         el('p',{className:'art-caption'},'Original illustration · fictional collectible · not evidence'),
         el('div',{className:'detail-title'},el('div',{},el('h1',{},listing.title),el('p',{className:'detail-subtitle'},listing.subtitle)),el('span',{className:'detail-price'},formatMoney(listing.priceCents,listing.currency))),
         sellerListing(listing),merchantEditor(listing)),
-      el('div',{className:'review-column'},requirementsForm(listing),state.review?reviewedEvidence(state.review):el('div',{className:'review-empty'},el('span',{className:'empty-rule'}),el('p',{},'Suggested seller quotes and neutral questions will appear beside your requirements. You judge them against the complete listing.'))))));
+      el('div',{className:'review-column'},requirementsForm(listing),state.review?reviewedEvidence(state.review):el('div',{className:'review-empty'},el('span',{className:'empty-rule'}),el('p',{},'Start a review to save the listing and your requirements together.'))))));
 }
 
 const orderStatus = {

@@ -70,6 +70,24 @@ function fixture(options = {}) {
   const service = createService({ store, paypal, evidence: options.evidence ?? evidenceMock, origin: 'http://127.0.0.1:4310' });
   return { store, service, paypal };
 }
+test('manual review saves the snapshot without evidence calls and still requires acknowledgement', async t => {
+  let calls = 0;
+  const { service, store } = fixture({ evidence: async () => { calls++; throw new Error('unexpected model call'); } });
+  t.after(() => store.close());
+  const input = { listingId: item.id, requirements: [' Original edition '], mode: 'manual' };
+  const review = await service.createReview(SESSION, input);
+  const saved = service.getReview(SESSION, review.id);
+  assert.deepEqual(saved.analysis, { kind: 'manual' });
+  assert.deepEqual(saved.requirements, ['Original edition']);
+  assert.equal(saved.snapshot.description, item.description);
+  assert.equal(saved.confirmedAt, null);
+  await rejectsCode(service.confirmReview(SESSION, review.id, { acknowledged: false }), 'REVIEW_REQUIRED');
+  await service.confirmReview(SESSION, review.id, { acknowledged: true });
+  assert.ok(service.getReview(SESSION, review.id).confirmedAt);
+  await rejectsCode(service.createReview(SESSION, { ...input, mode: 'unknown' }), 'INVALID_INPUT');
+  assert.equal(calls, 0);
+});
+
 async function reviewed(service, sessionId = SESSION) {
   const review = await service.createReview(sessionId, { listingId: item.id, requirements: ['Original edition'] });
   await service.confirmReview(sessionId, review.id, { acknowledged: true }); return review;

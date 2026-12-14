@@ -79,7 +79,7 @@ export async function createApp({ service, paypal, origin = 'http://127.0.0.1:43
       if (req.method === 'GET' && path === '/api/listings') return send(200, { listings: await service.getListings() });
       const listing = path.match(/^\/api\/listings\/([a-z0-9-]+)$/);
       if (req.method === 'GET' && listing) return send(200, { listing: await service.getListing(listing[1]) });
-      if (req.method === 'POST' && path === '/api/reviews') return send(201, { review: await service.createReview(sessionId, await bodyJSON(req, ['listingId', 'requirements'])) });
+      if (req.method === 'POST' && path === '/api/reviews') return send(201, { review: await service.createReview(sessionId, await bodyJSON(req, ['listingId', 'requirements', 'mode'])) });
       const review = path.match(/^\/api\/reviews\/([a-zA-Z0-9-]+)(\/confirm)?$/);
       if (review && req.method === 'GET' && !review[2]) return send(200, { review: await service.getReview(sessionId, review[1]) });
       if (review && req.method === 'POST' && review[2]) return send(200, { review: await service.confirmReview(sessionId, review[1], await bodyJSON(req, ['acknowledged'])) });
