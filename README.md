@@ -2,23 +2,19 @@
 
 [Watch the 65-second captioned demo](https://www.youtube.com/watch?v=znVLaGqigrw) · [Public source](https://github.com/agammann/second-look)
 
-A local review tool for a fictional collectibles shop. Buyers state up to three requirements. Local Qwen suggests exact seller excerpts and neutral questions to help them read the **full saved listing**. Buyers record their own assessment before separately approving an optional PayPal **sandbox** checkout.
-
-The current v4 flow offers quotations, not Match/Contradiction/Unknown buying verdicts. One bounded Qwen call can select up to six exact source excerpts per complete requirement. `quote-suggestions` validates source IDs and maps them to exact server-owned text. That establishes quotation integrity only. Semantic relevance, completeness, authenticity and truth remain unverified. Important context may be omitted from suggestions and must be evaluated separately in the full listing.
-
-The October 2026 v4 delivery recorded 154 deterministic passes, 24 browser checks with PayPal disabled, and 43 labeled MOCK rendering checks. Eight sibling-authored cases returned eight local model responses. Eleven of twelve rows passed the model contract and all 24 displayed excerpts matched exact source spans. Human assessment still found omitted context, excess excerpts, generic questions, and one invalid selection that was withheld. The same delivery records two $48.00 sandbox captures, an uncaptured cancellation, and a simulated provider decline retained as ambiguous. [Sandbox evidence](artifacts/paypal-sandbox/continuation-evidence.json), [STATUS.md](STATUS.md), [DEMO.md](DEMO.md) and [SUBMISSION.md](SUBMISSION.md) document those checks. [Second Look](https://devpost.com/software/second-look-x5nt6q) was submitted to the PayPal AI Hackathon after human confirmation.
+Review a fictional collectible against up to three requirements. You can read the full saved listing and save your own assessment **without an API key, a model or a PayPal account**. Local Qwen can suggest seller quotes and questions. PayPal sandbox checkout requires separate approval.
 
 Second Look is an easily renamed working title, not legally or commercially cleared. All six boxed collectibles, descriptions and decorative SVG illustrations are original synthetic demo material. Scope excludes marketplaces, scraping, OCR, image evidence, real payments, authenticity/pricing advice, seller onboarding, escrow, subscriptions and autonomous purchasing.
 
 ## Run locally
 
-On a fresh judge machine, install **Node 24 LTS, version 24.2 or newer**, using the installer or standalone binary for your operating system and architecture from the [official Node download page](https://nodejs.org/en/download). This project was tested with 24.19.0. Open a new terminal and check `node --version`. Clone or extract the source, then open PowerShell in the folder containing `server.mjs`; the commands below use PowerShell. No npm install, package manager, Docker or build step is required. Start the app in an authorized local terminal:
+Install **Node 24 LTS, version 24.2 or newer**, using the installer or standalone binary for your operating system and architecture from the [official Node download page](https://nodejs.org/en/download). This project was tested with 24.19.0. Open a new terminal and check `node --version`. Clone or extract the source, then run this command from the folder containing `server.mjs`. No npm install or build step is required.
 
 ```powershell
 node --env-file-if-exists=.env server.mjs
 ```
 
-Open `http://127.0.0.1:4310`. Use that exact host; `localhost` is intentionally not a second app origin. The server binds only `127.0.0.1`. A user-created local `.env` can set `PORT` from 1024 to 65535. SQLite state and the session-signing key are generated under `.data/`; preserve both for browser sessions and receipts to survive a restart. Neither is served or packaged. This is a single-process demo with no login startup changes.
+Open `http://127.0.0.1:4310`. Use that exact host. The server binds only to `127.0.0.1`. A user-created local `.env` can set `PORT` from 1024 to 65535. SQLite state and the session-signing key are generated under `.data/`. Preserve both for browser sessions and receipts to survive a restart. Neither is served or packaged. This is a single-process demo with no login startup changes.
 
 PayPal is disabled by default. A fresh source checkout needs no `.env` file. You can read a listing and save an independent review decision with both Qwen and PayPal offline. The server reads sandbox credentials only when `PAYPAL_SANDBOX_ENABLED=true`.
 
@@ -26,7 +22,7 @@ PayPal is disabled by default. A fresh source checkout needs no `.env` file. You
 
 1. Leave Ollama stopped and PayPal disabled. Open **Orbit Courier** and keep the three sample requirements.
 2. Select **Start manual review** to save the full listing and your requirements without calling a model. **Find seller quotes** starts a separate, optional review with local Qwen.
-3. Compare each requirement with the full saved listing. For example, does the seller establish the edition or just describe the included items?
+3. Compare each requirement with the full saved listing. Notice that the seller claims a first edition and says the origin has not been independently verified.
 4. Once you have reviewed the text, check the acknowledgement and select **Save my review decision**. Look for **Your acknowledgement is saved.** Stop here without starting checkout.
 
 ### Optional local model setup
@@ -62,6 +58,10 @@ Confirm the exact tag is listed, then use the app in your browser. The foregroun
 Historical reviews retain their original saved analysis. Their reading view is labeled historical and does not present old automated verdicts as current buying advice.
 
 ## Tests and evaluation
+
+The current v4 flow offers quotations and leaves the buying decision to you. One bounded Qwen call can select up to six exact source excerpts per complete requirement. `quote-suggestions` validates source IDs and maps them to exact server-owned text. That establishes quotation integrity only. Semantic relevance, completeness, authenticity and truth remain unverified. Important context may be omitted from suggestions and must be evaluated separately in the full listing.
+
+The October 2026 v4 delivery recorded 154 deterministic passes, 24 browser checks with PayPal disabled, and 43 labeled MOCK rendering checks. Eight sibling-authored cases returned eight local model responses. Eleven of twelve rows passed the model contract and all 24 displayed excerpts matched exact source spans. Human assessment still found omitted context, excess excerpts, generic questions, and one invalid selection that was withheld. The same delivery records two $48.00 sandbox captures, an uncaptured cancellation, and a simulated provider decline retained as ambiguous. [Sandbox evidence](artifacts/paypal-sandbox/continuation-evidence.json), [STATUS.md](STATUS.md), [DEMO.md](DEMO.md) and [SUBMISSION.md](SUBMISSION.md) document those checks. [Second Look](https://devpost.com/software/second-look-x5nt6q) was submitted to the PayPal AI Hackathon after human confirmation.
 
 ```powershell
 node --test tests/*.test.mjs
