@@ -25,6 +25,8 @@ PayPal is disabled by default. A fresh source checkout needs no `.env` file. You
 3. Compare each requirement with the full saved listing. Notice that the seller claims a first edition and says the origin has not been independently verified.
 4. Once you have reviewed the text, check the acknowledgement and select **Save my review decision**. Look for **Your acknowledgement is saved.** Stop here without starting checkout.
 
+<img src="docs/saved-acknowledgement.png" width="570" alt="A green check mark beside “Your acknowledgement is saved.” and the time the review was recorded.">
+
 ### Optional local model setup
 
 For suggestions, use Ollama with the exact `qwen3.5:4b-q4_K_M` model. **On a new machine only**, install Ollama from its [official download page](https://ollama.com/download), following the [Windows guide](https://docs.ollama.com/windows) or instructions for your platform. The Windows installer starts a background app; quit your own newly installed Ollama tray app before starting the foreground session below. On the existing development machine, reuse the retained runtime and model without installing or downloading them again. After coordinating exclusive use and confirming no competing service or loaded user model, start your authorized foreground loopback session:
