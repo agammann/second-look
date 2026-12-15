@@ -234,7 +234,21 @@ async function appChecks(page) {
     if (!(await editor.evaluate(node => node.open))) await editor.locator('summary').click();
     const originalDescription = await page.locator('#merchant-description').inputValue();
     const originalPrice = await page.locator('#merchant-price').inputValue();
-    await page.locator('#merchant-description').fill(originalDescription + ' Controlled browser QA merchant edit.');
+    const editedDescription = originalDescription + ' Controlled browser QA merchant edit.';
+    await page.locator('#merchant-description').fill(editedDescription);
+    await check('an invalid merchant price keeps the draft open and sends no edit request', async () => {
+      const editCount = () => report.requests.filter(request => request.method === 'POST' && request.path.startsWith('/api/merchant/listings/')).length;
+      const before = editCount();
+      for (const invalidPrice of ['0.99', '1000.01']) {
+        await page.locator('#merchant-price').fill(invalidPrice);
+        await page.locator('#save-merchant-edit').click();
+        await page.getByText('Enter a valid price', {exact:true}).waitFor();
+        assert.equal(await editor.evaluate(node => node.open), true);
+        assert.equal(await page.locator('#merchant-description').inputValue(), editedDescription);
+        assert.equal(await page.locator('#merchant-price').inputValue(), invalidPrice);
+        assert.equal(editCount(), before);
+      }
+    });
     await page.locator('#merchant-price').fill((Number(originalPrice) + 1).toFixed(2));
     const editResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/api/merchant/listings/orbit-courier' && response.request().method() === 'POST');
     const staleReviewResponse = page.waitForResponse(response => new URL(response.url()).pathname === `/api/reviews/${review.id}` && response.request().method() === 'GET');

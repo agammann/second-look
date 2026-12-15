@@ -7,6 +7,7 @@ const state = {config:null, listings:[], listing:null, review:null, order:null, 
 const drafts = new Map();
 let routeVersion = 0;
 let routeAbort;
+let merchantDraft;
 
 class ApiError extends Error {
   constructor(message, code, status) { super(message); this.code = code; this.status = status; }
@@ -122,40 +123,68 @@ function sellerListing(listing) {
 }
 
 function merchantEditor(listing) {
-  const description = el('textarea', {id:'merchant-description', name:'description', rows:'7', maxlength:'2400', required:true, value:listing.description});
-  const price = el('input', {id:'merchant-price', name:'price', type:'text', inputmode:'decimal', required:true, value:(listing.priceCents/100).toFixed(2), pattern:'[0-9]+(\\.[0-9]{1,2})?', 'aria-describedby':'merchant-price-help'});
+  const draft = merchantDraft?.listingId === listing.id ? merchantDraft : {
+    listingId:listing.id, open:false, description:listing.description, price:(listing.priceCents/100).toFixed(2),
+  };
+  const rememberDraft = () => {
+    if (editor.isConnected) merchantDraft = {...draft, open:editor.open, description:description.value, price:price.value};
+  };
+  const applying = state.busy === 'merchant';
+  const description = el('textarea', {id:'merchant-description', name:'description', rows:'7', maxlength:'2400', required:true, value:draft.description, disabled:applying, on:{input:rememberDraft}});
+  const price = el('input', {id:'merchant-price', name:'price', type:'text', inputmode:'decimal', required:true, value:draft.price, disabled:applying, pattern:'[0-9]+(\\.[0-9]{1,2})?', 'aria-describedby':'merchant-price-help', on:{input:rememberDraft}});
   const form = el('form', {className:'merchant-form', on:{submit:async event => {
     event.preventDefault();
     if (state.busy) return;
+    rememberDraft();
     const priceText = price.value.trim();
-    if (!/^\d+(\.\d{1,2})?$/.test(priceText)) { state.notice={kind:'error',title:'Enter a valid price',message:'Use a positive USD amount with at most two decimal places.'}; renderDetail(); return; }
     const [whole, fraction=''] = priceText.split('.');
     const priceCents = Number(whole)*100+Number(fraction.padEnd(2,'0'));
-    if (!Number.isSafeInteger(priceCents) || priceCents < 1) { state.notice={kind:'error',title:'Enter a valid price',message:'The price must be a positive USD amount.'}; renderDetail(); return; }
+    if (!/^\d+(\.\d{1,2})?$/.test(priceText) || !Number.isSafeInteger(priceCents) || priceCents < 100 || priceCents > 100_000) {
+      state.notice={kind:'error',title:'Enter a valid price',message:'Enter a price from $1 to $1,000, with at most two decimal places.'};
+      renderDetail(); focusSection('merchant-price'); return;
+    }
     const version = routeVersion;
-    state.busy='merchant'; renderDetail();
+    const signal = routeAbort.signal;
+    state.busy='merchant'; state.notice=null; renderDetail();
     try {
       const result = await api(`/api/merchant/listings/${encodeURIComponent(listing.id)}`, {description:description.value, priceCents, expectedVersion:listing.version});
       if (version !== routeVersion) return;
       state.listing=result.listing;
+      merchantDraft=null;
+      state.acknowledgement=false;
       if (state.review) {
         state.review={...state.review,stale:true};
-        state.acknowledgement=false;
-        const {review}=await api(`/api/reviews/${encodeURIComponent(state.review.id)}`);
-        if(version!==routeVersion)return;
-        state.review=review;
+        try {
+          const {review}=await api(`/api/reviews/${encodeURIComponent(state.review.id)}`, undefined, {signal});
+          if(version!==routeVersion)return;
+          state.review=review;
+        } catch {
+          if(version!==routeVersion)return;
+          state.notice={kind:'error',title:'Listing updated, review not refreshed',message:'The merchant edit was saved. Start a fresh review of the current listing before checkout.'};
+          return;
+        }
       }
-      state.acknowledgement=false;
       state.notice={kind:'success',title:'Listing updated',message:`Version ${result.listing.version} is now current. Review the changed listing and approve it again before starting checkout.`};
-    } catch (error) { if (version === routeVersion) showError(error); }
-    finally { if (version === routeVersion) {state.busy=''; renderDetail();} }
+    } catch (error) {
+      if (version !== routeVersion) return;
+      showError(error);
+      if (error.code === 'STALE_LISTING') {
+        try {
+          const {listing:current}=await api(`/api/listings/${encodeURIComponent(listing.id)}`, undefined, {signal});
+          if (version !== routeVersion) return;
+          state.listing=current;
+          state.notice={kind:'error',title:'This listing was edited elsewhere',message:'The current listing is shown above and your draft is still here. Compare them before applying your edit again.'};
+        } catch { /* Keep the draft and the original conflict notice if refresh fails. */ }
+      }
+    } finally { if (version === routeVersion) {state.busy=''; renderDetail();} }
   }}},
     el('p', {},'Controlled local merchant edit. Applying a change creates a new listing version and invalidates previous review and buyer approval.'),
     el('label', {for:'merchant-description'},'Seller description'), description,
     el('label', {for:'merchant-price'},'Price in USD'), price,
-    el('p', {id:'merchant-price-help',className:'fine-print'},'The server owns the price. Buyer requests never send a price.'),
-    el('button', {id:'save-merchant-edit',type:'submit',className:'button secondary',disabled:Boolean(state.busy)},state.busy==='merchant'?'Applying edit…':'Apply merchant edit'));
-  return el('details', {id:'merchant-editor',className:'merchant-editor'},el('summary', {},'Merchant edit demonstration',icon('chevron')),form);
+    el('p', {id:'merchant-price-help',className:'fine-print'},'Enter a price from $1 to $1,000. The server owns the price. Buyer requests never send a price.'),
+    el('button', {id:'save-merchant-edit',type:'submit',className:'button secondary',disabled:Boolean(state.busy)},applying?'Applying edit…':'Apply merchant edit'));
+  const editor = el('details', {id:'merchant-editor',className:'merchant-editor',open:draft.open,on:{toggle:rememberDraft}},el('summary', {},'Merchant edit demonstration',icon('chevron')),form);
+  return editor;
 }
 
 function requirementsForm(listing) {
@@ -341,6 +370,7 @@ async function loadRoute() {
   const version=++routeVersion;
   routeAbort?.abort(); routeAbort=new AbortController();
   const signal=routeAbort.signal;
+  merchantDraft=null;
   state.busy='';state.notice=null;state.listing=null;state.review=null;state.order=null;state.acknowledgement=false;
   shell(loading());
   window.scrollTo({top:0,behavior:'instant'});
