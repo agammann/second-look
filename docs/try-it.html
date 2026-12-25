@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Second Look interactive preview</title><style>*{box-sizing:border-box}body{margin:0;font:17px/1.5 system-ui;background:#eef4f8;color:#162e43}main{max-width:820px;margin:auto;padding:24px}h1{margin:.2em 0}section{padding:20px;border:1px solid #b8c7d4;background:white;border-radius:12px;margin:16px 0}label{display:block;margin:12px 0}input:not([type=checkbox]),select,button,textarea{font:inherit;max-width:100%;padding:8px;border:1px solid #7e98ad;border-radius:6px}input[type=number]{width:10em}button{cursor:pointer;background:#174e74;color:white;margin:5px 5px 5px 0}button:disabled{opacity:.6;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #edac29}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f0f5f8;padding:14px}small, .note{color:#3f596d}output{display:block}fieldset{border:1px solid #bac9d4;border-radius:8px;margin:8px 0}label.inline{display:inline-block;margin-right:16px}textarea{width:100%}table{width:100%;border-collapse:collapse}td,th{padding:8px;text-align:left;border-bottom:1px solid #cad6e0}dialog{max-width:90vw}</style><main><header><small>Interactive preview · local fictional data</small><h1>Second Look</h1><p>Review a fictional collectible against your own requirements. This local preview does not assess authenticity, contact sellers, or make payments.</p></header>
+<section><h2>Fictional listing</h2><label>Collectible <select id="listing"></select></label><p id="description"></p><p id="price"></p><p class="note">These are unverified seller statements. Select exact source wording and make your own assessment.</p></section><section><h2>Review up to three requirements</h2><div id="requirements"></div><button id="review">Save local assessment</button><button id="reset">Reset review</button><pre id="result" aria-live="polite">Nothing saved yet.</pre></section></main><script>// Entirely fictional products and seller statements authored for this demo.
+// Decorative art is original and is never submitted as evidence to the model.
+const initialListings = [
+  {
+    id: 'orbit-courier', title: 'Orbit Courier', subtitle: 'Wind-up tin explorer · 1998 edition',
+    art: 'orbit', priceCents: 4800, currency: 'USD', version: 1,
+    description: 'Orbit Courier is the original 1998 first edition wind-up tin explorer. The original box, printed manual and winding key are included. All four interchangeable antenna pieces are present. The box has a softened corner and the figure has a small paint chip on its left boot. The seller has not independently verified its origin.'
+  },
+  {
+    id: 'mosslight-garden', title: 'Mosslight Garden', subtitle: 'Miniature greenhouse kit · second printing',
+    art: 'moss', priceCents: 3600, currency: 'USD', version: 1,
+    description: 'Mosslight Garden is the 2004 second printing miniature greenhouse kit, not the original edition. All 12 plant miniatures and all six roof panels are included. The original illustrated manual is included. The original box is missing; the kit ships in a plain replacement carton. The clear roof has light surface scratches.'
+  },
+  {
+    id: 'tidal-archive', title: 'Tidal Archive', subtitle: 'Nautical card game · boxed set',
+    art: 'tide', priceCents: 2800, currency: 'USD', version: 1,
+    description: 'Tidal Archive is a fictional nautical card game in a blue presentation box. The box carries a 2001 copyright line, but the seller does not know which edition this copy is. The cards have not been counted and complete contents are not confirmed. No statement is provided about whether the box is original. A folded rulebook is included.'
+  },
+  {
+    id: 'atlas-station', title: 'Atlas Station', subtitle: 'Orbital diorama · first edition',
+    art: 'atlas', priceCents: 6200, currency: 'USD', version: 1,
+    description: 'Atlas Station is the original 1996 first edition orbital diorama. The original box and original assembly manual are included. One of the eight docking arms is missing, so the contents are incomplete. The station base and seven remaining arms are present. The exterior box has a short tear along the top flap.'
+  },
+  {
+    id: 'lumen-theatre', title: 'Lumen Theatre', subtitle: 'Paper light theatre · boxed edition',
+    art: 'lumen', priceCents: 4400, currency: 'USD', version: 1,
+    description: 'Lumen Theatre is a paper light theatre with five interchangeable scene cards. All five scene cards, the stand and the paper screen are included. The original box is included. The manual is a newly printed reproduction, not the original manual. The seller has not established the edition. The screen has a light crease near its lower edge.'
+  },
+  {
+    id: 'kite-post', title: 'Kite Post', subtitle: 'Desk-scale glider set · 2003 edition',
+    art: 'kite', priceCents: 3200, currency: 'USD', version: 1,
+    description: 'Kite Post is the original 2003 edition desk-scale glider set. Complete contents are included: three gliders, three stands, six paper message flags and one folding map. The original box and original instruction manual are included. The original box lid has faded slightly from shelf display. These are seller statements rather than independent verification.'
+  }
+];
+
+const $=id=>document.getElementById(id);
+for(const x of initialListings)$('listing').add(new Option(x.title,x.id));
+function current(){return initialListings.find(x=>x.id===$('listing').value)}
+function clear(){const x=current();$('description').textContent=x.description;$('price').textContent=Intl.NumberFormat('en-US',{style:'currency',currency:x.currency}).format(x.priceCents/100);$('requirements').replaceChildren();$('result').textContent='Nothing saved yet.';const sentences=x.description.match(/[^.!?]+[.!?]?/g).map(s=>s.trim()).filter(Boolean);
+for(let i=0;i<3;i++){const group=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Requirement '+(i+1);group.append(legend);const req=document.createElement('input');req.type='text';req.id='req'+i;req.maxLength=160;req.value=['Original box','Original edition','Complete contents'][i];const l=document.createElement('label');l.append('Requirement ',req);const pick=document.createElement('select');pick.id='quote'+i;pick.add(new Option('No quotation selected',''));for(const s of sentences)pick.add(new Option(s,s));const q=document.createElement('label');q.append('Exact seller quotation ',pick);const status=document.createElement('select');status.id='status'+i;for(const s of ['Unknown','Meets my requirement','Does not meet my requirement'])status.add(new Option(s,s));const a=document.createElement('label');a.append('My assessment ',status);group.append(l,q,a);$('requirements').append(group)}}
+$('listing').onchange=clear;$('reset').onclick=clear;$('review').onclick=()=>{let values=[];for(let i=0;i<3;i++){const req=$('req'+i).value.trim(),quote=$('quote'+i).value,status=$('status'+i).value;if(!req)continue;if(status!=='Unknown'&&!quote){$('result').textContent='Choose a seller quotation for any definite assessment.';return}values.push(req+': '+status+' — '+(quote||'No source quotation selected'))}if(!values.length){$('result').textContent='Enter at least one requirement.';return}$('result').textContent=current().title+' — personal assessment (fictional)\n'+values.join('\n')};clear();
+</script></html>
