@@ -1,5 +1,7 @@
 # Second Look
 
+[Try the interactive browser preview](https://project-demos.alx21.chatgpt.site/second-look/) with fictional listings and requirements. No model, account or payment required.
+
 [Watch the 65-second captioned demo](https://www.youtube.com/watch?v=znVLaGqigrw) · [Public source](https://github.com/agammann/second-look)
 
 Review a fictional collectible against up to three requirements. You can read the full saved listing and save your own assessment **without an API key, a model or a PayPal account**. Local Qwen can suggest seller quotes and questions. PayPal sandbox checkout requires separate approval.
