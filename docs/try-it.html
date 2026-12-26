@@ -38,7 +38,21 @@ const initialListings = [
 const $=id=>document.getElementById(id);
 for(const x of initialListings)$('listing').add(new Option(x.title,x.id));
 let saved=[];
-function refreshSaved(){for(const id of ['compare-a','compare-b']){const select=$(id),old=select.value;select.replaceChildren();saved.forEach((x,i)=>select.add(new Option((i+1)+'. '+x.title,i)));if(saved[Number(old)])select.value=old;else if(saved.length>1&&id==='compare-b')select.value=saved.length-1;select.disabled=saved.length<2}if(saved.length===2&&$('compare-a').value===$('compare-b').value)$('compare-b').value='1';$('compare').disabled=saved.length<2;$('clear-saved').disabled=!saved.length;$('comparison').textContent=saved.length<2?'Save two assessments to compare.':saved.length+' assessments saved in this tab.'}
+function refreshSaved() {
+  const canCompare = saved.length >= 2;
+  for (const id of ['compare-a', 'compare-b']) {
+    const select = $(id);
+    const previous = select.selectedIndex;
+    select.replaceChildren(...saved.map((item, i) => new Option((i + 1) + '. ' + item.title, i)));
+    // Start with the first pair, then keep the user's choices as more assessments arrive.
+    if (saved.length === 2 && id === 'compare-b') select.selectedIndex = 1;
+    else if (previous >= 0 && previous < saved.length) select.selectedIndex = previous;
+    select.disabled = !canCompare;
+  }
+  $('compare').disabled = !canCompare;
+  $('clear-saved').disabled = !saved.length;
+  $('comparison').textContent = canCompare ? saved.length + ' assessments saved in this tab.' : 'Save two assessments to compare.';
+}
 $('compare').onclick=()=>{const a=Number($('compare-a').value),b=Number($('compare-b').value);if(a===b){$('comparison').textContent='Choose two different assessments.';return}const format=(x,i)=>'Assessment '+(i+1)+': '+x.title+' — '+x.price+'\n'+x.values.join('\n');$('comparison').textContent=format(saved[a],a)+'\n\n'+format(saved[b],b)+'\n\nThese are your assessments of unverified seller statements, not independent authentication.'};$('clear-saved').onclick=()=>{saved=[];refreshSaved()};
 function current(){return initialListings.find(x=>x.id===$('listing').value)}
 function clear(){const x=current();$('description').textContent=x.description;$('price').textContent=Intl.NumberFormat('en-US',{style:'currency',currency:x.currency}).format(x.priceCents/100);$('requirements').replaceChildren();$('result').textContent='Nothing saved yet.';const sentences=x.description.match(/[^.!?]+[.!?]?/g).map(s=>s.trim()).filter(Boolean);
